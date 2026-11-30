@@ -42,6 +42,20 @@ def _get_broadcasted_binary_op_result(obj1, obj2,
     else:
         raise NotImplementedError("Broadcasting binary operator with shapes:"
                                   f" {obj1.shape}, {obj2.shape}.")
+
+
+def _check_same_layout(*arys):
+    # Elementwise kernels address all arguments with the same flat index,
+    # so their elements must be laid out in the same order.
+    import builtins
+
+    arys = [ary for ary in arys if ary.shape != ()]
+    if not (builtins.all(ary.flags.c_contiguous for ary in arys)
+            or builtins.all(ary.flags.f_contiguous for ary in arys)):
+        raise RuntimeError("arrays used together in this operation must "
+                           "all be C-contiguous or all be Fortran-contiguous")
+
+
 # {{{ vector types
 
 
@@ -166,6 +180,7 @@ def _make_binary_op(operator):
                 )
 
             result = _get_broadcasted_binary_op_result(self, other)
+            _check_same_layout(self, other, result)
             func = elementwise.get_binary_op_kernel(
                 self.dtype,
                 other.dtype,
@@ -433,6 +448,7 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+        _check_same_layout(self, other, out)
         func = elementwise.get_axpbyz_kernel(
             self.dtype, other.dtype, out.dtype,
             x_is_scalar=(self.shape == ()),
@@ -495,6 +511,7 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+        _check_same_layout(self, other, out)
 
         func = elementwise.get_binary_op_kernel(
             self.dtype,
@@ -551,6 +568,7 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+        _check_same_layout(self, other, out)
 
         func = elementwise.get_binary_op_kernel(
             self.dtype,
@@ -571,7 +589,10 @@ class GPUArray:
 
         return out
 
-    def _new_like_me(self, dtype=None, order="C"):
+    def _new_like_me(self, dtype=None, order=None):
+        if order is None:
+            order = "F" if self.flags.f_contiguous else "C"
+
         strides = None
         if dtype is None:
             dtype = self.dtype
@@ -840,6 +861,8 @@ class GPUArray:
             raise RuntimeError("only contiguous arrays may "
                                "be used as arguments to this operation")
         assert not isinstance(other, GPUArray) or other.shape == self.shape
+        _check_same_layout(self, result,
+                           *([other] if isinstance(other, GPUArray) else []))
 
         # }}}
 

@@ -1053,6 +1053,29 @@ class TestGPUArray:
         assert la.norm(max_a_b_gpu.get() - np.maximum(a, b)) == 0
         assert la.norm(min_a_b_gpu.get() - np.minimum(a, b)) == 0
 
+    def test_binary_ops_mixed_order(self):
+        # See https://github.com/inducer/pycuda/issues/330
+        a = np.arange(12, dtype=np.float64).reshape(3, 4)
+        a_gpu = gpuarray.to_gpu(a)
+        b_gpu = gpuarray.to_gpu(np.asfortranarray(a))
+
+        for op in [operator.add, operator.sub, operator.mul, operator.truediv,
+                   operator.pow, operator.lt]:
+            with pytest.raises(RuntimeError):
+                op(a_gpu, b_gpu)
+
+    def test_fortran_order_dtype_change(self):
+        a = np.asfortranarray(np.arange(12, dtype=np.int32).reshape(3, 4))
+        b = np.asfortranarray(np.arange(12, dtype=np.float64).reshape(3, 4))
+        a_gpu = gpuarray.to_gpu(a)
+        b_gpu = gpuarray.to_gpu(b)
+
+        for expected, result in [(a + b, a_gpu + b_gpu),
+                                 (a * 2.5, a_gpu * 2.5),
+                                 (a.astype(np.float64), a_gpu.astype(np.float64))]:
+            assert result.flags.f_contiguous
+            np.testing.assert_array_equal(result.get(), expected)
+
     def test_take_put(self):
         if drv.get_driver_version() // 1000 >= 12:
             pytest.skip("texture references were removed in CUDA 12")
