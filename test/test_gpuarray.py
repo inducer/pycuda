@@ -286,6 +286,18 @@ class TestGPUArray:
         result = (2 / a_gpu).get()
         assert (2 / a == result).all()
 
+    @pytest.mark.parametrize("dtype", [np.int32, np.int64, np.uint8])
+    def test_divide_int_by_scalar(self, dtype):
+        # See https://github.com/inducer/pycuda/issues/360
+        a = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).astype(dtype)
+        a_gpu = gpuarray.to_gpu(a)
+
+        for expected, result in [(a / 2, a_gpu / 2),
+                                 (a / 1, a_gpu / 1),
+                                 (2 / a, 2 / a_gpu)]:
+            assert result.dtype == expected.dtype
+            np.testing.assert_allclose(result.get(), expected)
+
     def test_divide_array(self):
         """Test the division of an array and a scalar. """
 
@@ -1691,11 +1703,6 @@ class TestGPUArray:
                                     operator.truediv])
     def test_binary_ops_with_unequal_dtypes(self, ldtype, rdtype, op):
         # See https://github.com/inducer/pycuda/issues/372
-        if op == operator.truediv and {ldtype, rdtype} <= {np.int32, np.int64}:
-            pytest.xfail("Enable after"
-                         " gitlab.tiker.net/inducer/pycuda/-/merge_requests/66"
-                         "is merged.")
-
         rng = np.random.default_rng(0)
         lop_np = get_random_array(rng, (10, 4), ldtype)
         rop_np = get_random_array(rng, (10, 4), rdtype)

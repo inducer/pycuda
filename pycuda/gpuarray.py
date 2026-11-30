@@ -30,6 +30,22 @@ def _get_common_dtype(obj1, obj2):
     return _get_common_dtype_base(obj1, obj2, has_double_support())
 
 
+def _get_truedivide_dtype(obj1, obj2):
+    # the dtype of the result of obj1 / obj2, following numpy:
+    # dividing integers gives floating point values.
+    x1 = obj1 if np.isscalar(obj1) else np.ones(1, obj1.dtype)
+    x2 = obj2 if np.isscalar(obj2) else np.ones(1, obj2.dtype)
+    result = (x1 / x2).dtype
+
+    if not has_double_support():
+        if result == np.float64:
+            result = np.dtype(np.float32)
+        elif result == np.complex128:
+            result = np.dtype(np.complex64)
+
+    return result
+
+
 def _get_broadcasted_binary_op_result(obj1, obj2,
                                       dtype_getter=_get_common_dtype):
 
@@ -677,14 +693,16 @@ class GPUArray:
         x = self / n
         """
         if isinstance(other, GPUArray):
-            result = _get_broadcasted_binary_op_result(self, other)
+            result = _get_broadcasted_binary_op_result(
+                self, other, dtype_getter=_get_truedivide_dtype)
             return self._div(other, result)
         elif np.isscalar(other):
-            if other == 1:
+            dtype = _get_truedivide_dtype(self, other)
+            if other == 1 and dtype == self.dtype:
                 return self.copy()
             else:
                 # create a new array for the result
-                result = self._new_like_me(_get_common_dtype(self, other))
+                result = self._new_like_me(dtype)
                 return self._axpbz(1 / other, 0, result)
         else:
             return NotImplemented
@@ -696,7 +714,7 @@ class GPUArray:
         x = n / self
         """
         # create a new array for the result
-        result = self._new_like_me(_get_common_dtype(self, other))
+        result = self._new_like_me(_get_truedivide_dtype(other, self))
         return self._rdiv_scalar(other, result)
 
     __rtruediv__ = __rdiv__
