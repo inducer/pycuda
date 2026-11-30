@@ -1486,6 +1486,26 @@ class TestGPUArray:
         assert la.norm(max_a0_gpu.get() - np.maximum(a, 0)) == 0
         assert la.norm(min_a0_gpu.get() - np.minimum(0, a)) == 0
 
+    @pytest.mark.parametrize("dtype", [np.bool_, np.uint8, np.int32, np.int64,
+                                       np.uint64])
+    def test_minimum_maximum_non_float(self, dtype):
+        # See https://github.com/inducer/pycuda/issues/364
+        rng = np.random.default_rng(seed=0)
+        a = rng.integers(0, 2 if dtype == np.bool_ else 100, 20).astype(dtype)
+        b = rng.integers(0, 2 if dtype == np.bool_ else 100, 20).astype(dtype)
+        a_gpu = gpuarray.to_gpu(a)
+        b_gpu = gpuarray.to_gpu(b)
+        scalar = dtype(1)
+
+        for gpu_func, np_func in [(gpuarray.minimum, np.minimum),
+                                  (gpuarray.maximum, np.maximum)]:
+            for result, expected in [
+                    (gpu_func(a_gpu, b_gpu), np_func(a, b)),
+                    (gpu_func(a_gpu, scalar), np_func(a, scalar)),
+                    (gpu_func(scalar, a_gpu), np_func(scalar, a))]:
+                assert result.dtype == expected.dtype
+                np.testing.assert_array_equal(result.get(), expected)
+
     def test_transpose(self):
         from pycuda.curandom import rand as curand
 

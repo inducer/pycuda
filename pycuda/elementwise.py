@@ -607,11 +607,11 @@ def get_binary_func_scalar_kernel(func, dtype_x, dtype_y, dtype_z):
 
 
 def get_binary_minmax_kernel(func, dtype_x, dtype_y, dtype_z, use_scalar):
-    if np.float64 not in [dtype_x, dtype_y]:
-        func = func + "f"
-
     if any(dt.kind == "f" for dt in [dtype_x, dtype_y, dtype_z]):
         func = "f" + func
+
+        if np.float64 not in [dtype_x, dtype_y]:
+            func = func + "f"
 
     if use_scalar:
         return get_binary_func_scalar_kernel(func, dtype_x, dtype_y, dtype_z)
