@@ -746,6 +746,15 @@ Devices and Contexts
         Remove any context from the top of the context stack, deactivating it.
         CUDA 2.0 and above only.
 
+    .. method:: __enter__()
+
+        Ensure *self* is the active context on top of the context stack,
+        pushing it if necessary, and return *self*.
+
+    .. method:: __exit__(exc_type, exc_val, exc_tb)
+
+        Pop the active context from the context stack.
+
     .. staticmethod:: get_device()
 
         Return the device that the current context is working on.
