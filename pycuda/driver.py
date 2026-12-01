@@ -676,8 +676,20 @@ def _add_functionality():
 
         return new_func
 
+    def context___enter__(self):
+        cur_ctx = Context.get_current()
+        if cur_ctx is None or cur_ctx != self:
+            self.push()
+        return self
+
+    def context___exit__(self, exc_type, exc_val, exc_tb):
+        Context.pop()
+
     Device.get_attributes = device_get_attributes
     Device.__getattr__ = device___getattr__
+
+    Context.__enter__ = context___enter__
+    Context.__exit__ = context___exit__
 
     if get_version() >= (4,):
         Function.__call__ = function_call
