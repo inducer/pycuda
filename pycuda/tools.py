@@ -506,8 +506,6 @@ def mark_cuda_test(inner_f):
         finally:
             ctx.pop()
 
-            from pycuda.tools import clear_context_caches
-
             clear_context_caches()
 
             from gc import collect

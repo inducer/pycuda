@@ -72,7 +72,7 @@ else:
 
 
 try:
-    from pycuda._driver import *  # ruff:ignore[undefined-local-with-import-star]
+    from pycuda._driver import *  # ruff:ignore[star-import]
 except ImportError as e:
     if "_v2" in str(e):
         from warnings import warn
@@ -865,7 +865,7 @@ def matrix_to_array(matrix, order, allow_double_hack=False):
     return ary
 
 
-def np_to_array(nparray, order, allowSurfaceBind=False):  # ruff:ignore[invalid-argument-name]
+def np_to_array(nparray, order, allowSurfaceBind=False):  # ruff:ignore[non-lowercase-parameter-name]
     case = order in ["C", "F"]
     if not case:
         raise LogicError("order must be either F or C")
@@ -946,7 +946,7 @@ def np_to_array(nparray, order, allowSurfaceBind=False):  # ruff:ignore[invalid-
         return cudaArray
 
 
-def gpuarray_to_array(gpuarray, order, allowSurfaceBind=False):  # ruff:ignore[invalid-argument-name]
+def gpuarray_to_array(gpuarray, order, allowSurfaceBind=False):  # ruff:ignore[non-lowercase-parameter-name]
     case = order in ["C", "F"]
     if not case:
         raise LogicError("order must be either F or C")

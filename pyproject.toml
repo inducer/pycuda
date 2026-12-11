@@ -36,16 +36,16 @@ extend-ignore = [
     "missing-whitespace-around-arithmetic-operator",
     "module-import-not-at-top-of-file",
     "printf-string-formatting",
-    "f-string",
+    "str-format",
     "numpy-legacy-random",
     "collapsible-if",
     "blanket-noqa",
     "raise-without-from-inside-except",
     "mutable-class-default",
-    "if-else-block-instead-of-if-exp",
+    "if-else-assignment-to-same-variable",
     "non-empty-init-module",
     "float-equality-comparison",
-    "blind-except",
+    "catch-exception-or-base-exception",
 ]
 
 [tool.ruff.lint.flake8-quotes]
@@ -68,28 +68,28 @@ required-imports = ["from __future__ import annotations"]
 extend-ignore-names = ["update_for_*"]
 
 [tool.ruff.lint.per-file-ignores]
-"doc/conf.py" = ["exec-builtin"]
+"doc/conf.py" = ["exec"]
 "test/test_*.py" = [
     "non-lowercase-variable-in-function",
-    "exec-builtin",
+    "exec",
 ]
 "setup.py" = [
     "non-lowercase-variable-in-function",
-    "open-file-with-context-handler",
-    "exec-builtin",
+    "open-file-without-context-manager",
+    "exec",
 ]
 "pycuda/sparse/coordinate.py" = [
     "line-too-long", # line length
 ]
 "pycuda/driver.py" = [
-    "undefined-local-with-import-star-usage",
+    "possibly-undefined-name-with-star-import",
     "non-lowercase-variable-in-function",
 ]
 "pycuda/curandom.py" = [
     "line-too-long", # line length
 ]
 "examples/from-wiki/*.py" = [
-    "F", "E", "N", "B", "shebang-not-executable", "PLW",
+    "F", "E", "N", "B", "non-executable-file-with-shebang", "PLW",
 ]
 "examples/demo_cdpSimplePrint.py" = [
     "line-too-long", # line length
@@ -97,6 +97,6 @@ extend-ignore-names = ["update_for_*"]
 ]
 "aksetup_helper.py" = [
     # effectively unmaintained, will go away
-    "UP", "C", "line-too-long", "B", "SIM", "RUF", "exec-builtin", "try-except-pass", "TRY"
+    "UP", "C", "line-too-long", "B", "SIM", "RUF", "exec", "try-except-pass", "TRY"
 ]
 "test/undistributed/*.py" = ["B"]

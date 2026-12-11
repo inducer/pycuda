@@ -414,7 +414,6 @@ def get_copy_kernel(dtype_dest, dtype_src):
 
 @context_dependent_memoize
 def get_linear_combination_kernel(summand_descriptors, dtype_z):
-    from pycuda.elementwise import ScalarArg, VectorArg, get_elwise_module
     from pycuda.tools import dtype_to_ctype
 
     args = []

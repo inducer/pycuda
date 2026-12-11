@@ -16,4 +16,4 @@ except ImportError:
     )
 
 
-from mako import *  # ruff:ignore[undefined-local-with-import-star]
+from mako import *  # ruff:ignore[star-import]

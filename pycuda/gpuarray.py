@@ -45,7 +45,7 @@ def _get_broadcasted_binary_op_result(obj1, obj2,
 # {{{ vector types
 
 
-class vec:  # ruff:ignore[invalid-class-name]
+class vec:  # ruff:ignore[non-camel-case-class-name]
     pass
 
 
@@ -1078,7 +1078,7 @@ class GPUArray:
         )
 
     @property
-    def T(self):  # ruff:ignore[invalid-function-name]
+    def T(self):  # ruff:ignore[non-lowercase-function-name]
         """
         .. versionadded:: 2015.2
         """
