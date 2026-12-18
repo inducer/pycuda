@@ -38,7 +38,7 @@ def _new_md5():
 def preprocess_source(source, options, nvcc):
     handle, source_path = mkstemp(suffix=".cu")
 
-    with open(source_path, "w") as outf:
+    with open(source_path, "w", encoding="utf-8") as outf:
         outf.write(source)
 
     os.close(handle)
@@ -115,7 +115,7 @@ def compile_plain(source, options, keep, nvcc, cache_dir, target="cubin"):
     cu_file_name = file_root + ".cu"
     cu_file_path = join(file_dir, cu_file_name)
 
-    with open(cu_file_path, "w") as outf:
+    with open(cu_file_path, "w", encoding="utf-8") as outf:
         outf.write(str(source))
 
     if keep:
