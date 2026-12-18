@@ -166,6 +166,8 @@ def _make_binary_op(operator):
                 )
 
             result = _get_broadcasted_binary_op_result(self, other)
+            if not result.size:
+                return result
             func = elementwise.get_binary_op_kernel(
                 self.dtype,
                 other.dtype,
@@ -188,6 +190,8 @@ def _make_binary_op(operator):
         elif isinstance(self, GPUArray):  # scalar operator
             assert np.isscalar(other)
             result = self._new_like_me()
+            if not result.size:
+                return result
             func = elementwise.get_scalar_op_kernel(self.dtype,
                                                     np.dtype(type(other)),
                                                     result.dtype, operator)
@@ -277,10 +281,9 @@ class GPUArray:
         if gpudata is None:
             if self.size:
                 self.gpudata = self.allocator(self.size * self.dtype.itemsize)
+                assert base is None
             else:
                 self.gpudata = None
-
-            assert base is None
         else:
             self.gpudata = gpudata
         self.base = base
@@ -420,7 +423,7 @@ class GPUArray:
 
     @property
     def ptr(self):
-        return int(self.gpudata)
+        return int(self.gpudata) if self.gpudata is not None else 0
 
     # kernel invocation wrappers ----------------------------------------------
     def _axpbyz(self, selffac, other, otherfac, out, add_timer=None, stream=None):
@@ -433,6 +436,10 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+        if not out.size:
+            if add_timer is not None:
+                add_timer(0, lambda: 0.0)
+            return out
         func = elementwise.get_axpbyz_kernel(
             self.dtype, other.dtype, out.dtype,
             x_is_scalar=(self.shape == ()),
@@ -473,6 +480,9 @@ class GPUArray:
                 "only contiguous arrays may " "be used as arguments to this operation"
             )
 
+        if not out.size:
+            return out
+
         func = elementwise.get_axpbz_kernel(self.dtype, out.dtype)
         func.prepared_async_call(
             self._grid,
@@ -495,6 +505,9 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+
+        if not out.size:
+            return out
 
         func = elementwise.get_binary_op_kernel(
             self.dtype,
@@ -527,6 +540,9 @@ class GPUArray:
                 "only contiguous arrays may " "be used as arguments to this operation"
             )
 
+        if not out.size:
+            return out
+
         func = elementwise.get_rdivide_elwise_kernel(self.dtype, out.dtype)
         func.prepared_async_call(
             self._grid,
@@ -551,6 +567,9 @@ class GPUArray:
         assert ((self.shape == other.shape == out.shape)
             or ((self.shape == ()) and other.shape == out.shape)
             or ((other.shape == ()) and self.shape == out.shape))
+
+        if not out.size:
+            return out
 
         func = elementwise.get_binary_op_kernel(
             self.dtype,
@@ -722,6 +741,9 @@ class GPUArray:
             raise RuntimeError(
                 "only contiguous arrays may be used as arguments to this operation")
 
+        if not self.size:
+            return self
+
         func = elementwise.get_fill_kernel(self.dtype)
         func.prepared_async_call(
             self._grid, self._block, stream, value, self.gpudata, self.mem_size
@@ -817,6 +839,9 @@ class GPUArray:
         else:
             out_dtype = self.dtype
 
+        if not result.size:
+            return result
+
         func = elementwise.get_unary_func_kernel(fname, self.dtype, out_dtype=out_dtype)
 
         func.prepared_async_call(
@@ -842,6 +867,9 @@ class GPUArray:
         assert not isinstance(other, GPUArray) or other.shape == self.shape
 
         # }}}
+
+        if not result.size:
+            return result
 
         func = elementwise.get_pow_array_kernel(
             self.dtype,
@@ -894,6 +922,9 @@ class GPUArray:
         else:
             base = common_dtype.type(other)
 
+        if not result.size:
+            return result
+
         func = elementwise.get_pow_array_kernel(
             base.dtype, self.dtype, result.dtype,
             is_base_array=not np.isscalar(other), is_exp_array=not np.isscalar(self))
@@ -917,6 +948,9 @@ class GPUArray:
 
         result = self._new_like_me()
 
+        if not result.size:
+            return result
+
         func = elementwise.get_reverse_kernel(self.dtype)
         func.prepared_async_call(
             self._grid, self._block, stream, self.gpudata, result.gpudata, self.mem_size
@@ -934,6 +968,9 @@ class GPUArray:
             return self.copy(stream=stream)
 
         result = self._new_like_me(dtype=dtype)
+
+        if not result.size:
+            return result
 
         func = elementwise.get_copy_kernel(dtype, self.dtype)
         func.prepared_async_call(
@@ -988,7 +1025,7 @@ class GPUArray:
             dtype=self.dtype,
             allocator=self.allocator,
             base=self,
-            gpudata=int(self.gpudata),
+            gpudata=self.gpudata if self.gpudata is None else int(self.gpudata),
             order=order,
         )
 
@@ -1028,7 +1065,7 @@ class GPUArray:
             allocator=self.allocator,
             strides=new_strides,
             base=self,
-            gpudata=int(self.gpudata),
+            gpudata=self.gpudata if self.gpudata is None else int(self.gpudata),
         )
 
     def squeeze(self):
@@ -1036,9 +1073,9 @@ class GPUArray:
         Returns a view of the array with dimensions of
         length 1 removed.
         """
-        new_shape = tuple(dim for dim in self.shape if dim > 1)
+        new_shape = tuple(dim for dim in self.shape if dim != 1)
         new_strides = tuple(
-            self.strides[i] for i, dim in enumerate(self.shape) if dim > 1
+            self.strides[i] for i, dim in enumerate(self.shape) if dim != 1
         )
 
         return GPUArray(
@@ -1047,7 +1084,7 @@ class GPUArray:
             allocator=self.allocator,
             strides=new_strides,
             base=self,
-            gpudata=int(self.gpudata),
+            gpudata=self.gpudata if self.gpudata is None else int(self.gpudata),
         )
 
     def transpose(self, axes=None):
@@ -1167,7 +1204,7 @@ class GPUArray:
             dtype=self.dtype,
             allocator=self.allocator,
             base=self,
-            gpudata=int(self.gpudata) + new_offset,
+            gpudata=None if self.gpudata is None else int(self.gpudata) + new_offset,
             strides=tuple(new_strides),
         )
 
@@ -1190,6 +1227,9 @@ class GPUArray:
             real_dtype = match_precision(np.dtype(np.float64), dtype)
             order = "F" if self.flags.f_contiguous else "C"
             result = self._new_like_me(dtype=real_dtype, order=order)
+
+            if not result.size:
+                return result
 
             func = elementwise.get_real_kernel(dtype, real_dtype)
             func.prepared_async_call(
@@ -1221,6 +1261,9 @@ class GPUArray:
             order = "F" if self.flags.f_contiguous else "C"
             result = self._new_like_me(dtype=real_dtype, order=order)
 
+            if not result.size:
+                return result
+
             func = elementwise.get_imag_kernel(dtype, real_dtype)
             func.prepared_async_call(
                 self._grid,
@@ -1246,6 +1289,9 @@ class GPUArray:
 
             order = "F" if self.flags.f_contiguous else "C"
             result = self._new_like_me(order=order) if out is None else out
+
+            if not result.size:
+                return result
 
             func = elementwise.get_conj_kernel(dtype, result.dtype)
             func.prepared_async_call(
@@ -1455,6 +1501,9 @@ def arange(*args, **kwargs):
 
     result = GPUArray((size,), dtype)
 
+    if not result.size:
+        return result
+
     func = elementwise.get_arange_kernel(dtype)
     func.prepared_async_call(
         result._grid,
@@ -1502,6 +1551,9 @@ def _memcpy_discontig(dst, src, async_=False, stream=None):
         raise ValueError("src and dst must be same shape")
     if src.dtype != dst.dtype:
         raise TypeError("src and dst must have same dtype")
+
+    if not src.size:
+        return
 
     # ndarray -> ndarray
     if isinstance(src, np.ndarray) and isinstance(dst, np.ndarray):
@@ -1641,6 +1693,9 @@ def take(a, indices, out=None, stream=None):
         out = GPUArray(indices.shape, a.dtype, a.allocator)
 
     assert len(indices.shape) == 1
+
+    if not out.size:
+        return out
 
     func, tex_src = elementwise.get_take_kernel(a.dtype, indices.dtype)
     a.bind_to_texref_ext(tex_src[0], allow_double_hack=True, allow_complex_hack=True)
@@ -1967,10 +2022,13 @@ def if_positive(criterion, then_, else_, out=None, stream=None):
     if not (then_.dtype == else_.dtype):
         raise ValueError("dtypes do not match")
 
-    func = elementwise.get_if_positive_kernel(criterion.dtype, then_.dtype)
-
     if out is None:
         out = empty_like(then_)
+
+    if not out.size:
+        return out
+
+    func = elementwise.get_if_positive_kernel(criterion.dtype, then_.dtype)
 
     func.prepared_async_call(
         criterion._grid,
@@ -1993,10 +2051,13 @@ def where(criterion, then_, else_, out=None, stream=None):
     if (then_.dtype != else_.dtype):
         raise NotImplementedError("dtype broadcast not implemented")
 
-    func = elementwise.get_where_kernel(criterion.dtype, then_.dtype)
-
     if out is None:
         out = empty_like(then_)
+
+    if not out.size:
+        return out
+
+    func = elementwise.get_where_kernel(criterion.dtype, then_.dtype)
 
     func.prepared_async_call(
         criterion._grid,
@@ -2017,6 +2078,8 @@ def _make_binary_minmax_func(which):
         if isinstance(a, GPUArray) and isinstance(b, GPUArray):
             if out is None:
                 out = empty_like(a)
+            if not out.size:
+                return out
             func = elementwise.get_binary_minmax_kernel(
                 which, a.dtype, b.dtype, out.dtype, use_scalar=False
             )
@@ -2027,6 +2090,8 @@ def _make_binary_minmax_func(which):
         elif isinstance(a, GPUArray):
             if out is None:
                 out = empty_like(a)
+            if not out.size:
+                return out
             func = elementwise.get_binary_minmax_kernel(
                 which, a.dtype, a.dtype, out.dtype, use_scalar=True
             )
@@ -2036,6 +2101,8 @@ def _make_binary_minmax_func(which):
         else:  # assuming b is a GPUArray
             if out is None:
                 out = empty_like(b)
+            if not out.size:
+                return out
             func = elementwise.get_binary_minmax_kernel(
                 which, b.dtype, b.dtype, out.dtype, use_scalar=True
             )
@@ -2162,6 +2229,9 @@ def _logical_op(x1, x2, out, allocator, operator):
 
         assert out.shape == ary_arg.shape and out.dtype == np.bool_
 
+        if not out.size:
+            return out
+
         func = elementwise.get_scalar_op_kernel(ary_arg.dtype,
                                                 np.dtype(type(scalar_arg)),
                                                 out.dtype,
@@ -2184,6 +2254,9 @@ def _logical_op(x1, x2, out, allocator, operator):
             out = x1._new_like_me(dtype=np.bool_)
 
         assert out.shape == x1.shape and out.dtype == np.bool_
+
+        if not out.size:
+            return out
 
         func = elementwise.get_binary_op_kernel(
             x1.dtype, x2.dtype, out.dtype, operator
@@ -2212,6 +2285,8 @@ def logical_not(x, /, out=None, *, allocator=drv.mem_alloc):
         out[:] = np.logical_not(x)
     else:
         out = out or empty(shape=x.shape, dtype=np.bool_, allocator=allocator)
+        if not out.size:
+            return out
         func = elementwise.get_logical_not_kernel(x.dtype, out.dtype)
         func.prepared_async_call(out._grid, out._block,
                                  None,
