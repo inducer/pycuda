@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+
+# Ensure CUDA DLL directories are configured before importing pycuda._driver.
+import pycuda.driver  # ruff:ignore[unused-import]  # isort: skip
 import pycuda._driver as _drv
 
 
