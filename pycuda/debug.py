@@ -26,5 +26,5 @@ if not exists(mainpyfile):
 
 sys.argv = args
 
-with open(mainpyfile) as mainpy:
+with open(mainpyfile, encoding="utf-8") as mainpy:
     exec(compile(mainpy.read(), mainpyfile, "exec"))

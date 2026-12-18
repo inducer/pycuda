@@ -11,7 +11,7 @@ with urlopen(_conf_url) as _inf:
 copyright = "2008-21, Andreas Kloeckner"
 
 ver_dic = {}
-with open("../pycuda/__init__.py") as initf:
+with open("../pycuda/__init__.py", encoding="utf-8") as initf:
     init_contents = initf.read()
 exec(
     compile(init_contents, "../pycuda/__init__.py", "exec"),

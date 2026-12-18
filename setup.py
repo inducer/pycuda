@@ -172,7 +172,7 @@ def main():
 
     ver_dic = {}
     exec(
-        compile(open("pycuda/__init__.py").read(), "pycuda/__init__.py", "exec"),
+        compile(open("pycuda/__init__.py", encoding="utf-8").read(), "pycuda/__init__.py", "exec"),
         ver_dic,
     )
 
@@ -183,7 +183,7 @@ def main():
         # metadata
         version=ver_dic["VERSION_TEXT"],
         description="Python wrapper for Nvidia CUDA",
-        long_description=open("README.rst").read(),
+        long_description=open("README.rst", encoding="utf-8").read(),
         author="Andreas Kloeckner",
         author_email="inform@tiker.net",
         license="MIT",

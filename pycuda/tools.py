@@ -158,7 +158,9 @@ def get_default_device(default=0):
 
     if dev is None:
         with contextlib.suppress(Exception):  # ruff:ignore[multiple-with-statements]
-            with open(os.path.join(os.path.expanduser("~"), ".cuda_device")) as devrc:
+            with open(
+                    os.path.join(os.path.expanduser("~"), ".cuda_device"),
+                    encoding="utf-8") as devrc:
                 dev = devrc.read().strip()
 
     if dev is None:
@@ -196,7 +198,7 @@ def make_default_context(ctx_maker=None):
         try:
             homedir = os.environ.get("HOME")
             assert homedir is not None
-            with open(os.path.join(homedir, ".cuda_device")) as devrc:
+            with open(os.path.join(homedir, ".cuda_device"), encoding="utf-8") as devrc:
                 devn = devrc.read().strip()
         except Exception:  # ruff:ignore[try-except-pass]
             pass
